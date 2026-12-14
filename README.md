@@ -7,7 +7,7 @@ slow or deploying at that moment, the event is often lost. **HookRelay** sits in
 instantly, stores them durably, and delivers them to one or more subscribers with retries, rate limiting and
 replay.
 
-**Stack:** Python · FastAPI · PostgreSQL · Redis · Docker Compose
+**Stack:** Python · FastAPI · PostgreSQL · Redis · React · TypeScript · Docker Compose
 
 ## Features
 
@@ -24,6 +24,19 @@ replay.
 | **Crash safety** | Workers take a time-limited *lease* on a delivery. If a worker dies mid-send, a reaper re-queues the delivery once the lease expires. |
 | **Signed delivery** | Outgoing requests carry `X-HookRelay-Signature = HMAC(subscriber_secret, "timestamp.body")`, so receivers can verify them and reject old replays. |
 | **Metrics** | `GET /metrics` reports event and delivery counts by status, average delivery latency and queue depth. |
+
+## Dashboard
+
+A React + TypeScript dashboard is served by the API at **http://localhost:8000/ui** (sign in with `ADMIN_API_KEY`).
+
+- **Overview:** live counts of events, deliveries by status, dead letters, queue depth and average delivery time (refreshes every 3 s)
+- **Events:** every received webhook with its payload and per-subscriber delivery attempts and errors; one-click **replay**
+- **Dead letters:** deliveries that failed every retry, with the last error; **retry** one or all
+- **Sources & subscribers:** create sources (shows the signing secret once), add subscribers, set rate limits, pause/resume
+- **Send test webhook:** signs a payload with HMAC-SHA256 in the browser (Web Crypto API) and posts it, to see acceptance, duplicate detection and signature rejection
+
+![Dashboard overview](docs/dashboard-overview.png)
+![Event detail with replay](docs/dashboard-events.png)
 
 ## Architecture
 
@@ -65,7 +78,7 @@ docker compose up --build              # API on :8000, mock receiver on :9000
 docker compose up --scale worker=3     # optional: more delivery workers
 ```
 
-Interactive API docs: http://localhost:8000/docs
+Dashboard: http://localhost:8000/ui (key: `change-me`) · Interactive API docs: http://localhost:8000/docs
 
 ```bash
 KEY=change-me
@@ -145,6 +158,7 @@ app/
   queue.py       Redis queue, retry sorted set, token-bucket Lua script
   models.py      sources, subscribers, events, deliveries
   security.py    HMAC sign/verify, admin key
+frontend/        React + TypeScript dashboard (Vite); built into the Docker image and served at /ui
 scripts/
   mock_subscriber.py   fake receiver that verifies signatures and fails on purpose
   loadtest.py          end-to-end load and loss test

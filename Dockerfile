@@ -1,3 +1,12 @@
+# Stage 1: build the React dashboard
+FROM node:22-alpine AS ui
+WORKDIR /ui
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN npm run build
+
+# Stage 2: the Python API and worker, serving the built dashboard at /ui
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
@@ -9,6 +18,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY scripts ./scripts
+COPY --from=ui /ui/dist ./frontend/dist
 USER hookrelay
 
 EXPOSE 8000

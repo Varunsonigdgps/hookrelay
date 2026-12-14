@@ -2,8 +2,11 @@
 import hashlib
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -30,6 +33,16 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="HookRelay", version="1.0.0",
               description="Reliable webhook ingestion and delivery.", lifespan=lifespan)
 admin = [Depends(require_admin)]
+
+# The React dashboard (frontend/), built into frontend/dist, is served at /ui.
+UI_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if UI_DIR.is_dir():
+    app.mount("/ui", StaticFiles(directory=UI_DIR, html=True), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/ui/" if UI_DIR.is_dir() else "/docs")
 
 
 # ---------------------------------------------------------------- health
