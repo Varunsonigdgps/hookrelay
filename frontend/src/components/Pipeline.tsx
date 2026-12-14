@@ -152,11 +152,18 @@ function Node({ x, label, sub, tone, pulseKey = 0, alertKey = 0 }: {
   x: number; label: string; sub: string; tone: "violet" | "indigo" | "emerald"; pulseKey?: number; alertKey?: number;
 }) {
   return (
-    <g>
+    <g className={`node-group node-group-${tone}`}>
+      <title>{`${label}: ${sub}`}</title>
+      {/* invisible hit area so hovering anywhere on the node or its label works */}
+      <rect x={x - 80} y={MID - NODE_R - 10} width={160} height={NODE_R * 2 + 70} fill="transparent" />
       {pulseKey > 0 && <circle key={`p${pulseKey}`} cx={x} cy={MID} r={NODE_R} className={`ripple ripple-${tone}`} />}
       {alertKey > 0 && <circle key={`a${alertKey}`} cx={x} cy={MID} r={NODE_R} className="ripple ripple-rose" />}
-      <circle cx={x} cy={MID} r={NODE_R} className={`node node-${tone}`} />
-      <NodeIcon x={x} tone={tone} />
+      {/* the circle and icon grow together around the node's centre on hover */}
+      <g className="node-scale" style={{ transformOrigin: `${x}px ${MID}px` }}>
+        <circle cx={x} cy={MID} r={NODE_R + 12} className={`node-halo node-${tone}`} />
+        <circle cx={x} cy={MID} r={NODE_R} className={`node node-${tone}`} />
+        <NodeIcon x={x} tone={tone} />
+      </g>
       <text x={x} y={MID + NODE_R + 26} textAnchor="middle" className="node-label">{label}</text>
       <text x={x} y={MID + NODE_R + 44} textAnchor="middle" className="node-sub">{sub}</text>
     </g>

@@ -171,6 +171,19 @@ a { color: var(--indigo); text-decoration: none; }
   animation: flow 1.2s linear infinite; opacity: 0.9;
 }
 .node { stroke: #fff; stroke-width: 4; filter: drop-shadow(0 8px 16px rgba(30, 27, 75, 0.22)); }
+.node-group .node-scale {
+  transform-box: view-box; transition: transform 380ms var(--ease);
+}
+.node-group:hover .node-scale { transform: scale(1.18); }
+.node-halo { opacity: 0; transition: opacity 380ms var(--ease); stroke: none; }
+.node-group:hover .node-halo { opacity: 0.18; }
+.node-group:hover .node { filter: drop-shadow(0 12px 24px rgba(30, 27, 75, 0.32)); }
+.node-label, .node-sub { transition: transform 380ms var(--ease), fill 300ms; transform-box: fill-box; transform-origin: center; }
+.node-group:hover .node-label { transform: translateY(8px); }
+.node-group:hover .node-sub { transform: translateY(8px); }
+.node-group-violet:hover .node-label { fill: var(--violet); }
+.node-group-indigo:hover .node-label { fill: var(--indigo); }
+.node-group-emerald:hover .node-label { fill: #059669; }
 .node-violet { fill: var(--violet); } .node-indigo { fill: var(--indigo); } .node-emerald { fill: var(--emerald); }
 .node-label { font: 700 15px "Space Grotesk", Inter, sans-serif; fill: var(--text); }
 .node-sub { font: 500 12px Inter, sans-serif; fill: var(--muted); }
