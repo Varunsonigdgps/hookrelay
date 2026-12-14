@@ -36,3 +36,13 @@ export function usePolling<T>(load: () => Promise<T>, intervalMs?: number, deps:
 
   return { data, error, loading, reload };
 }
+
+/** True for the first moment after a page opens, so list rows only play their entrance once. */
+export function useIntro(ms = 900): boolean {
+  const [intro, setIntro] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setIntro(false), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
+  return intro;
+}

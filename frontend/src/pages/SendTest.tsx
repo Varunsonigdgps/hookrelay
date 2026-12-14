@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
-import { ErrorNote, PageHeader } from "../components/ui";
+import { Empty, ErrorNote, PageHeader } from "../components/ui";
 import { usePolling } from "../hooks";
 import type { IngestResult } from "../types";
 
@@ -18,7 +18,7 @@ export default function SendTest({ openEvent }: { openEvent: (id: number) => voi
   const [body, setBody] = useState(sample);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const [log, setLog] = useState<{ eventId: string; result?: IngestResult; error?: string }[]>([]);
+  const [log, setLog] = useState<{ key: number; eventId: string; result?: IngestResult; error?: string }[]>([]);
 
   const chosen = source || sources.data?.[0]?.name || "";
 
@@ -34,9 +34,9 @@ export default function SendTest({ openEvent }: { openEvent: (id: number) => voi
     setBusy(true);
     try {
       const result = await api.sendWebhook(chosen, secret.trim(), body, eventId.trim());
-      setLog((l) => [{ eventId, result }, ...l].slice(0, 8));
+      setLog((l) => [{ key: Date.now(), eventId, result }, ...l].slice(0, 8));
     } catch (err) {
-      setLog((l) => [{ eventId, error: (err as Error).message }, ...l].slice(0, 8));
+      setLog((l) => [{ key: Date.now(), eventId, error: (err as Error).message }, ...l].slice(0, 8));
     } finally {
       setBusy(false);
     }
@@ -70,7 +70,8 @@ export default function SendTest({ openEvent }: { openEvent: (id: number) => voi
             </label>
             <div className="inline-form">
               <button className="btn btn-primary" type="submit" disabled={busy || !chosen}>
-                {busy ? "Sending…" : "Sign and send"}
+                {busy && <span className="spinner" aria-hidden />}
+                {busy ? "Sending" : "Sign and send"}
               </button>
               <button type="button" className="btn" onClick={() => { setBody(sample()); setEventId(newEventId()); }}>
                 New sample
@@ -81,9 +82,9 @@ export default function SendTest({ openEvent }: { openEvent: (id: number) => voi
 
         <section className="card">
           <h2>Responses</h2>
-          {log.length === 0 && <p className="muted">Nothing sent yet.</p>}
-          {log.map((entry, i) => (
-            <div key={i} className="delivery">
+          {log.length === 0 && <Empty>Responses from HookRelay show up here.</Empty>}
+          {log.map((entry) => (
+            <div key={entry.key} className={`delivery response-in ${entry.error ? "delivery-dead" : entry.result?.status === "duplicate" ? "delivery-pending" : "delivery-succeeded"}`}>
               <div className="row-between">
                 <span className="mono">{entry.eventId}</span>
                 {entry.result?.status === "accepted" && <span className="badge badge-succeeded">202 Accepted</span>}

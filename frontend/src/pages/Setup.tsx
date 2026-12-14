@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { api } from "../api";
-import { ActionButton, Empty, ErrorNote, PageHeader, SecretBox } from "../components/ui";
+import { useToast } from "../components/Toast";
+import { Empty, ErrorNote, PageHeader, SecretBox } from "../components/ui";
 import { timeAgo } from "../format";
 import { usePolling } from "../hooks";
 
@@ -9,6 +10,7 @@ export default function Setup() {
   const sources = usePolling(api.sources);
   const subs = usePolling(api.subscribers);
   const [error, setError] = useState<Error | null>(null);
+  const toast = useToast();
   const [newSecret, setNewSecret] = useState<{ label: string; value: string } | null>(null);
 
   const [sourceName, setSourceName] = useState("");
@@ -23,6 +25,7 @@ export default function Setup() {
       const s = await api.createSource(sourceName.trim());
       setNewSecret({ label: `Signing secret for source "${s.name}"`, value: s.secret! });
       setSourceName("");
+      toast(`Source "${s.name}" created`);
       sources.reload();
     } catch (err) {
       setError(err as Error);
@@ -41,6 +44,7 @@ export default function Setup() {
       });
       setNewSecret({ label: `Verification secret for ${s.url}`, value: s.secret! });
       setSubForm({ ...subForm, url: "" });
+      toast("Subscriber added");
       subs.reload();
     } catch (err) {
       setError(err as Error);
@@ -52,7 +56,7 @@ export default function Setup() {
       <PageHeader title="Sources & subscribers"
                   subtitle="A source is a system that sends webhooks. Its subscribers are the URLs we deliver them to." />
       <ErrorNote error={error ?? sources.error ?? subs.error} />
-      {newSecret && <SecretBox label={newSecret.label} value={newSecret.value} />}
+      {newSecret && <SecretBox key={newSecret.value} label={newSecret.label} value={newSecret.value} />}
 
       <div className="grid-2">
         <section className="card">
@@ -113,7 +117,7 @@ export default function Setup() {
         {subs.data?.length === 0 && <Empty>No subscribers yet.</Empty>}
         {!!subs.data?.length && (
           <table>
-            <thead><tr><th>ID</th><th>Source</th><th>URL</th><th>Rate limit</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>ID</th><th>Source</th><th>URL</th><th>Rate limit</th><th>Status</th><th className="right">Active</th></tr></thead>
             <tbody>
               {subs.data.map((s) => (
                 <tr key={s.id} className={s.active ? "" : "dimmed"}>
@@ -124,10 +128,14 @@ export default function Setup() {
                   <td>{s.active ? <span className="badge badge-succeeded">Active</span>
                                 : <span className="badge badge-cancelled">Paused</span>}</td>
                   <td className="right">
-                    <ActionButton small onError={setError} onClick={async () => {
-                      await api.updateSubscriber(s.id, { active: !s.active });
-                      subs.reload();
-                    }}>{s.active ? "Pause" : "Resume"}</ActionButton>
+                    <Toggle on={s.active} label={s.active ? `Pause subscriber ${s.id}` : `Resume subscriber ${s.id}`}
+                            onChange={async () => {
+                              try {
+                                await api.updateSubscriber(s.id, { active: !s.active });
+                                toast(s.active ? `Subscriber #${s.id} paused` : `Subscriber #${s.id} resumed`, "info");
+                                subs.reload();
+                              } catch (err) { setError(err as Error); }
+                            }} />
                   </td>
                 </tr>
               ))}
@@ -136,5 +144,14 @@ export default function Setup() {
         )}
       </section>
     </>
+  );
+}
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange: () => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label}
+            className={`toggle${on ? " on" : ""}`} onClick={onChange}>
+      <span className="knob" />
+    </button>
   );
 }
